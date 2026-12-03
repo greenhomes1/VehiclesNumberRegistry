@@ -5,22 +5,123 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Apartment Vehicle Registration</title>
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      overflow: hidden;
-      background-color: #f0f4f8;
-    }
-    iframe {
-      border: none;
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .container { background: #ffffff; padding: 28px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); width: 100%; max-width: 440px; }
+    h2 { margin-top: 0; color: #1e293b; font-size: 22px; text-align: center; }
+    p.subtitle { color: #64748b; font-size: 14px; text-align: center; margin-bottom: 24px; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-weight: 600; color: #334155; margin-bottom: 6px; font-size: 14px; }
+    .req { color: #ef4444; }
+    input { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; transition: border-color 0.2s; }
+    input:focus { outline: none; border-color: #2563eb; }
+    .hint { font-size: 12px; color: #64748b; margin-top: 4px; }
+    button { width: 100%; background-color: #2563eb; color: white; border: none; padding: 13px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; }
+    button:hover { background-color: #1d4ed8; }
+    button:disabled { background-color: #94a3b8; cursor: not-allowed; }
+    #status { margin-top: 16px; padding: 12px; border-radius: 8px; text-align: center; font-size: 14px; display: none; }
+    .success { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbwje-afggsjLyRxyfUkby-wxKsqGbQaaZew96NaOdjMQ3vb9Sj-m1l6VF0PonIGEAJi/exec" title="Apartment Vehicle Registration"></iframe>
+
+<div class="container">
+  <h2>Apartment Vehicle Registration</h2>
+  <p class="subtitle">Submit your vehicle details for apartment security & parking records.</p>
+
+  <form id="vehicleForm" onsubmit="handleFormSubmit(event)">
+    <div class="form-group">
+      <label for="doorNo">Door / Flat Number <span class="req">*</span></label>
+      <input type="text" id="doorNo" name="doorNo" placeholder="e.g., A-101 or 204" required>
+    </div>
+
+    <div class="form-group">
+      <label for="name">Resident Name <span class="req">*</span></label>
+      <input type="text" id="name" name="name" placeholder="Enter full name" required>
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Contact Number <span class="req">*</span></label>
+      <input type="tel" id="phone" name="phone" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number" required>
+      <div class="hint">Enter a valid 10-digit Indian mobile number.</div>
+    </div>
+
+    <div class="form-group">
+      <label for="twoWheeler">Two-Wheeler Number(s)</label>
+      <input type="text" id="twoWheeler" name="twoWheeler" placeholder="e.g., TN 11 AB 1234">
+      <div class="hint">Separate multiple vehicles with a comma. Leave blank if none.</div>
+    </div>
+
+    <div class="form-group">
+      <label for="fourWheeler">Four-Wheeler Number(s)</label>
+      <input type="text" id="fourWheeler" name="fourWheeler" placeholder="e.g., TN 11 CD 5678">
+      <div class="hint">Separate multiple vehicles with a comma. Leave blank if none.</div>
+    </div>
+
+    <button type="submit" id="submitBtn">Submit Vehicle Details</button>
+  </form>
+
+  <div id="status"></div>
+</div>
+
+<script>
+  // PASTE YOUR GOOGLE WEB APP URL INSIDE THE QUOTES BELOW:
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwje-afggsjLyRxyfUkby-wxKsqGbQaaZew96NaOdjMQ3vb9Sj-m1l6VF0PonIGEAJi/exec";
+
+  async function handleFormSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const statusDiv = document.getElementById('status');
+
+    const twoW = document.getElementById('twoWheeler').value.trim();
+    const fourW = document.getElementById('fourWheeler').value.trim();
+
+    if (!twoW && !fourW) {
+      statusDiv.className = 'error';
+      statusDiv.textContent = 'Please enter at least one Two-Wheeler or Four-Wheeler number.';
+      statusDiv.style.display = 'block';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+    statusDiv.style.display = 'none';
+
+    const formData = {
+      doorNo: document.getElementById('doorNo').value,
+      name: document.getElementById('name').value,
+      phone: document.getElementById('phone').value,
+      twoWheeler: twoW,
+      fourWheeler: fourW
+    };
+
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(formData)
+      });
+
+      const result = await response.json();
+      btn.disabled = false;
+      btn.textContent = 'Submit Vehicle Details';
+      statusDiv.textContent = result.message;
+      statusDiv.className = result.success ? 'success' : 'error';
+      statusDiv.style.display = 'block';
+
+      if (result.success) {
+        document.getElementById('vehicleForm').reset();
+      }
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Submit Vehicle Details';
+      statusDiv.textContent = 'Submission failed. Please check your internet connection and try again.';
+      statusDiv.className = 'error';
+      statusDiv.style.display = 'block';
+    }
+  }
+</script>
+
 </body>
 </html>
